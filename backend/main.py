@@ -1,7 +1,9 @@
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 from app.routes import usuario_routes
 from app.routes.dashboard_route import (
@@ -37,6 +39,13 @@ async def lifespan(app: FastAPI):
     ConnectionFactory().close()
 
 app = FastAPI(title="API de Transporte Municipal", version="1.0.0", lifespan=lifespan)
+
+@app.exception_handler(RequestValidationError)
+async def esconder_erros_pydantic(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={"detail": "Verifique os dados preenchidos e tente novamente."},
+    )
 
 app.add_middleware(
     CORSMiddleware,
